@@ -43,19 +43,22 @@ fun DictionaryEntry(
  * @param styledSpans Optional inline style annotations applied to character ranges
  * @param rubySpans Optional ruby text annotations for character ranges
  * @param pitchAccentSpans Optional pitch accent annotations for character ranges (since 0.10.0)
+ * @param tagSpans Optional tag boxes for character ranges (since 0.11.0)
  */
 fun StyledText(
     text: String,
     blockSpans: Array<BlockSpan>? = null,
     styledSpans: Array<StyledSpan>? = null,
     rubySpans: Array<RubySpan>? = null,
-    pitchAccentSpans: Array<PitchAccentSpan>? = null
+    pitchAccentSpans: Array<PitchAccentSpan>? = null,
+    tagSpans: Array<TagSpan>? = null
 ): StyledText = StyledText().apply {
     this.text = text
     this.blockSpans = blockSpans
     this.styledSpans = styledSpans
     this.rubySpans = rubySpans
     this.pitchAccentSpans = pitchAccentSpans
+    this.tagSpans = tagSpans
 }
 
 /**
@@ -116,6 +119,32 @@ fun PitchAccentSpan(
     this.pitchPattern = pitchPattern
     this.nasalMorae = nasalMorae
     this.devoicedMorae = devoicedMorae
+}
+
+/**
+ * Creates a TagSpan with the specified properties.
+ *
+ * Marks a run of text as a tag, which the host draws as a rounded box behind the text. Two tags
+ * where one's `endIndex` equals the other's `startIndex` are joined into one box, and tags must
+ * not overlap.
+ *
+ * @param startIndex Start index in the text (inclusive)
+ * @param endIndex End index in the text (exclusive)
+ * @param color ARGB color of the fill of a filled tag, or of the border of an outlined one. `0`
+ *   means the host's default tag color.
+ * @param outlined `false` draws a filled box, and `true` draws a border with no fill
+ * @since 0.11.0
+ */
+fun TagSpan(
+    startIndex: Int,
+    endIndex: Int,
+    color: Int = 0,
+    outlined: Boolean = false
+): TagSpan = TagSpan().apply {
+    this.startIndex = startIndex
+    this.endIndex = endIndex
+    this.color = color
+    this.outlined = outlined
 }
 
 /**

@@ -133,6 +133,42 @@ class DictionaryExtensionsTest {
     }
 
     @Test
+    fun tagSpan_factoryConstructor_defaultsToFilledInTheDefaultColor() {
+        val span = TagSpan(1, 4)
+
+        assertEquals(1, span.startIndex)
+        assertEquals(4, span.endIndex)
+        assertEquals(0, span.color)
+        assertFalse(span.outlined)
+    }
+
+    @Test
+    fun tagSpan_factoryConstructor_setsSpecifiedValues() {
+        val span = TagSpan(startIndex = 2, endIndex = 5, color = 0xFF5CB85C.toInt(), outlined = true)
+
+        assertEquals(2, span.startIndex)
+        assertEquals(5, span.endIndex)
+        assertEquals(0xFF5CB85C.toInt(), span.color)
+        assertTrue(span.outlined)
+    }
+
+    @Test
+    fun styledText_factoryConstructor_leavesTagSpansNullByDefault() {
+        val styledText = StyledText("Hello")
+
+        assertNull(styledText.tagSpans)
+    }
+
+    @Test
+    fun styledText_factoryConstructor_setsTagSpans() {
+        val styledText = StyledText("x", tagSpans = arrayOf(TagSpan(0, 1, color = 0xFF565656.toInt())))
+
+        assertNotNull(styledText.tagSpans)
+        assertEquals(1, styledText.tagSpans.size)
+        assertEquals(0xFF565656.toInt(), styledText.tagSpans[0].color)
+    }
+
+    @Test
     fun styledText_factoryConstructor_leavesPitchAccentSpansNullByDefault() {
         val styledText = StyledText("Hello")
 

@@ -55,6 +55,7 @@ object PluginSecurityLimits {
      * - StyledSpan objects in the body
      * - RubySpan objects in the body
      * - PitchAccentSpan objects in the body
+     * - TagSpan objects in the body
      */
     const val MAX_SPANS_PER_ENTRY = 500
 

@@ -5,6 +5,7 @@ import android.os.Parcel
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -523,6 +524,169 @@ class StyledTextParcelableTest {
             assertEquals(1, unparceled.rubySpans!!.size)
             assertEquals("かんじ", unparceled.rubySpans!![0].rubyText)
             assertNull(unparceled.pitchAccentSpans)
+            assertNull(unparceled.tagSpans)
+            assertEquals(0x5EED, parcel.readInt())
+        } finally {
+            parcel.recycle()
+        }
+    }
+
+    @Test
+    fun styledText_withTagSpans_canBeParceled() {
+        val original = StyledText().apply {
+            text = "freq12"
+            tagSpans = arrayOf(
+                TagSpan().apply {
+                    startIndex = 0
+                    endIndex = 4
+                    color = 0xFF5CB85C.toInt()
+                    outlined = false
+                },
+                TagSpan().apply {
+                    startIndex = 4
+                    endIndex = 6
+                    color = 0xFF5CB85C.toInt()
+                    outlined = true
+                }
+            )
+        }
+
+        val parcel = Parcel.obtain()
+        try {
+            original.writeToParcel(parcel, 0)
+            parcel.setDataPosition(0)
+
+            val unparceled = StyledText.CREATOR.createFromParcel(parcel)
+
+            assertEquals("freq12", unparceled.text)
+            assertNotNull(unparceled.tagSpans)
+            assertEquals(2, unparceled.tagSpans!!.size)
+            val label = unparceled.tagSpans!![0]
+            assertEquals(0, label.startIndex)
+            assertEquals(4, label.endIndex)
+            assertEquals(0xFF5CB85C.toInt(), label.color)
+            assertFalse(label.outlined)
+            val value = unparceled.tagSpans!![1]
+            assertEquals(4, value.startIndex)
+            assertEquals(6, value.endIndex)
+            assertEquals(0xFF5CB85C.toInt(), value.color)
+            assertTrue(value.outlined)
+        } finally {
+            parcel.recycle()
+        }
+    }
+
+    @Test
+    fun styledText_withoutTagSpans_readsNull() {
+        val original = StyledText().apply {
+            text = "No tags"
+            tagSpans = null
+        }
+
+        val parcel = Parcel.obtain()
+        try {
+            original.writeToParcel(parcel, 0)
+            parcel.setDataPosition(0)
+
+            val unparceled = StyledText.CREATOR.createFromParcel(parcel)
+
+            assertEquals("No tags", unparceled.text)
+            assertNull(unparceled.tagSpans)
+        } finally {
+            parcel.recycle()
+        }
+    }
+
+    @Test
+    fun styledText_withTagSpans_olderReaderSkipsTheNewField() {
+        val original = StyledText().apply {
+            text = "noun はし"
+            pitchAccentSpans = arrayOf(
+                PitchAccentSpan().apply {
+                    startIndex = 5
+                    endIndex = 7
+                    moraLengths = intArrayOf(1, 1)
+                    pitchPattern = "LHH"
+                }
+            )
+            tagSpans = arrayOf(
+                TagSpan().apply {
+                    startIndex = 0
+                    endIndex = 4
+                    color = 0xFF5CB85C.toInt()
+                    outlined = false
+                }
+            )
+        }
+
+        val parcel = Parcel.obtain()
+        try {
+            original.writeToParcel(parcel, 0)
+            parcel.writeInt(0x5EED)
+            parcel.setDataPosition(0)
+
+            // Reads the way a StyledText from before tagSpans does. It knows the size header and
+            // the first five fields, and it ends at start + size whatever it read.
+            val start = parcel.dataPosition()
+            val size = parcel.readInt()
+            val end = start + size
+            val text = parcel.readString()
+            val blockSpans = parcel.createTypedArray(BlockSpan.CREATOR)
+            val styledSpans = parcel.createTypedArray(StyledSpan.CREATOR)
+            val rubySpans = parcel.createTypedArray(RubySpan.CREATOR)
+            val pitchAccentSpans = parcel.createTypedArray(PitchAccentSpan.CREATOR)
+            parcel.setDataPosition(end)
+
+            assertEquals("noun はし", text)
+            assertNull(blockSpans)
+            assertNull(styledSpans)
+            assertNull(rubySpans)
+            assertNotNull(pitchAccentSpans)
+            assertEquals(1, pitchAccentSpans!!.size)
+            assertEquals("LHH", pitchAccentSpans[0].pitchPattern)
+            assertEquals(0x5EED, parcel.readInt())
+        } finally {
+            parcel.recycle()
+        }
+    }
+
+    @Test
+    fun styledText_fromOlderWriter_readsTagSpansAsNull() {
+        val pitchSpan = PitchAccentSpan().apply {
+            startIndex = 0
+            endIndex = 2
+            moraLengths = intArrayOf(1, 1)
+            pitchPattern = "LHH"
+        }
+
+        val parcel = Parcel.obtain()
+        try {
+            // Writes the way a StyledText from before tagSpans does: a size header and the first
+            // five fields, with the size filled in once they are written.
+            val start = parcel.dataPosition()
+            parcel.writeInt(0)
+            parcel.writeString("はし")
+            parcel.writeTypedArray<BlockSpan>(null, 0)
+            parcel.writeTypedArray<StyledSpan>(null, 0)
+            parcel.writeTypedArray<RubySpan>(null, 0)
+            parcel.writeTypedArray(arrayOf(pitchSpan), 0)
+            val end = parcel.dataPosition()
+            parcel.setDataPosition(start)
+            parcel.writeInt(end - start)
+            parcel.setDataPosition(end)
+            parcel.writeInt(0x5EED)
+            parcel.setDataPosition(0)
+
+            val unparceled = StyledText.CREATOR.createFromParcel(parcel)
+
+            assertEquals("はし", unparceled.text)
+            assertNull(unparceled.blockSpans)
+            assertNull(unparceled.styledSpans)
+            assertNull(unparceled.rubySpans)
+            assertNotNull(unparceled.pitchAccentSpans)
+            assertEquals(1, unparceled.pitchAccentSpans!!.size)
+            assertEquals("LHH", unparceled.pitchAccentSpans!![0].pitchPattern)
+            assertNull(unparceled.tagSpans)
             assertEquals(0x5EED, parcel.readInt())
         } finally {
             parcel.recycle()

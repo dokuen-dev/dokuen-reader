@@ -4,27 +4,30 @@ import io.github.dokuendev.dokuenreader.dictionary.StyledSpan;
 import io.github.dokuendev.dokuenreader.dictionary.RubySpan;
 import io.github.dokuendev.dokuenreader.dictionary.PitchAccentSpan;
 import io.github.dokuendev.dokuenreader.dictionary.BlockSpan;
+import io.github.dokuendev.dokuenreader.dictionary.TagSpan;
 
 /**
  * Text with optional inline formatting, ruby annotations, and block-level layout.
  *
  * StyledText is the core formatting primitive for dictionary definitions. It pairs
- * plain text with four independent span types:
+ * plain text with five independent span types:
  * - blockSpans: Define layout containers (lists, boxes, tables) with nesting semantics
  * - styledSpans: Define inline text formatting (bold, italic, colors) with innermost-wins semantics
  * - rubySpans: Define pronunciation annotations (furigana/bopomofo)
  * - pitchAccentSpans: Define the pitch accent of runs of kana, leaving how to show it to the host
+ * - tagSpans: Mark runs of text as tags, which the host draws as rounded boxes
  *
  * Architecture: "Separated Span" Model
  * The flat text string is the single source of truth. BlockSpans define the structure
  * (where paragraphs, list items, boxes, and tables start/end), while StyledSpans,
- * RubySpans, and PitchAccentSpans apply formatting and annotations within those structures.
+ * RubySpans, PitchAccentSpans, and TagSpans apply formatting and annotations within those structures.
  *
  * Span Semantics Summary:
  * - BlockSpan: NESTING - blocks define hierarchical structure, can be nested
  * - StyledSpan (InlineStyle): INNERMOST-WINS - scalar properties override, boolean properties combine
  * - RubySpan: ANNOTATION - pronunciation markers for character ranges
  * - PitchAccentSpan: ANNOTATION - the pitch accent of a run of kana. The text stays readable if the span is ignored.
+ * - TagSpan: BOX - a rounded box behind a run of text. Tags must not overlap, and touching tags are joined.
  *
  * Usage Patterns:
  *
@@ -61,7 +64,8 @@ import io.github.dokuendev.dokuenreader.dictionary.BlockSpan;
  * Security Limits:
  * - text.length <= 50,000 characters per entry
  * - At most 500 spans per entry (MAX_SPANS_PER_ENTRY), counting blockSpans, styledSpans,
- *   rubySpans, and pitchAccentSpans together with the entry's pronunciation and headwordSpans
+ *   rubySpans, pitchAccentSpans, and tagSpans together with the entry's pronunciation and
+ *   headwordSpans
  * - Out-of-bounds spans are ignored
  */
 parcelable StyledText {
@@ -91,4 +95,11 @@ parcelable StyledText {
      * @since 0.10.0
      */
     @nullable PitchAccentSpan[] pitchAccentSpans;
+
+    /**
+     * Optional tag boxes for character ranges. Hosts older than 0.11.0 ignore this field.
+     *
+     * @since 0.11.0
+     */
+    @nullable TagSpan[] tagSpans;
 }

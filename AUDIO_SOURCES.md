@@ -29,8 +29,8 @@ Many services need only a name and a URL:
 | **Name**      | `My audio site`                           |
 | **Audio URL** | `https://audio.example.com/ja/{term}.mp3` |
 
-When you look up 食べる, Dokuen requests `https://audio.example.com/ja/%E9%A3%9F%E3%81%B9%E3%82%8B.mp3`
-and plays what comes back.
+When you look up 食べる, Dokuen requests
+`https://audio.example.com/ja/%E9%A3%9F%E3%81%B9%E3%82%8B.mp3` and plays what comes back.
 
 Everything else in this guide is optional, and lives in the collapsed **Advanced** section. Its
 header summarizes what's inside, so you can see at a glance how a source is set up.
@@ -144,14 +144,16 @@ on their own.
 
 ## Settings
 
-A setting is a value that you enter separately from the source's URL and headers, such as an API key.
+A setting is a value that you enter separately from the source's URL and headers, such as an API
+key.
 
 1. Under **Advanced** > **Settings**, tap **Add setting**.
 2. Enter a **Key**, which is how templates refer to the setting. For example, the key `apiToken` is
    used as `{setting:apiToken}`.
 3. Enter a **Label**, which is the name shown next to its field.
 4. Turn on **Required** if the source can't work without a value.
-5. Tap **Save**. A field for the setting's value now appears near the top of the editor, under the URL.
+5. Tap **Save**. A field for the setting's value now appears near the top of the editor, under the
+   URL.
 
 Scripts can read the same value as `settings.apiToken`. To change a setting, tap its edit (pencil)
 icon. Its dialog also has the **Delete** button.
@@ -270,8 +272,8 @@ return results
     .map(result => result.audio);
 ```
 
-For 食べる read as たべる, this returns the first two clips. Their relative URLs are resolved against
-the request URL, so Dokuen first tries `https://api.example.com/clips/12345.mp3`.
+For 食べる read as たべる, this returns the first two clips. Their relative URLs are resolved
+against the request URL, so Dokuen first tries `https://api.example.com/clips/12345.mp3`.
 
 ### A script that reads a web page
 

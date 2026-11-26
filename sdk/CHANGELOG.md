@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.11.0]
+
+### Added
+
+- `TagSpan`, which marks a run of body text as a "tag" that the host draws as a colored, rounded
+  box, filled or outlined. Tags that touch are drawn as one joined box.
+- The `TagSpan(...)` factory, an optional `tagSpans` field on `StyledText`, and the `tagSpans`
+  parameter of `StyledText(...)`.
+- Tag spans count toward `MAX_SPANS_PER_ENTRY`.
+
 ## [0.10.0]
 
 ### Added

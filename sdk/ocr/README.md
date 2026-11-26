@@ -15,8 +15,8 @@ development experience with native coroutine support and automatic lifecycle man
 4. [ ] Add the SDK dependency:
    `implementation("io.github.dokuendev.dokuenreader:ocr:VERSION")`
 5. [ ] Create your service class extending `OcrPluginService`.
-6. [ ] Add all required metadata to your `AndroidManifest.xml` (
-   see [AndroidManifest.xml](#androidmanifestxml)).
+6. [ ] Add all required metadata to your `AndroidManifest.xml`
+   (see [AndroidManifest.xml](#androidmanifestxml)).
 7. [ ] Implement `onProcessImage()` with your OCR engine logic.
 8. [ ] Customize `capabilities` and `configSchema` for your plugin.
 9. [ ] Test your plugin (see [Testing](#testing-your-plugin)).

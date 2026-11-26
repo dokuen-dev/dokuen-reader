@@ -698,7 +698,7 @@ A text string paired with optional formatting spans and ruby annotations. Think 
 as an IPC-safe equivalent of Compose `AnnotatedString`.
 
 StyledText uses a **"Separated Span" architecture** where the flat text string is the
-single source of truth, and four independent span arrays define structure and styling:
+single source of truth, and five independent span arrays define structure and styling:
 
 | Field              | Type                 | Description                                      |
 |--------------------|----------------------|--------------------------------------------------|
@@ -707,6 +707,7 @@ single source of truth, and four independent span arrays define structure and st
 | `styledSpans`      | `StyledSpan[]?`      | Inline text formatting (bold, italic, colors).   |
 | `rubySpans`        | `RubySpan[]?`        | Ruby text annotations (pronunciation, furigana). |
 | `pitchAccentSpans` | `PitchAccentSpan[]?` | Pitch accent of runs of kana.                    |
+| `tagSpans`         | `TagSpan[]?`         | Tags drawn as rounded boxes.                     |
 
 **Architecture:**
 
@@ -715,6 +716,7 @@ single source of truth, and four independent span arrays define structure and st
 - **StyledSpan**: Applies inline text formatting within those structures
 - **RubySpan**: Adds pronunciation annotations
 - **PitchAccentSpan**: Describes the pitch accent of a run of kana
+- **TagSpan**: Marks a run of text as a tag, drawn as a rounded box
 
 **Example:**
 
@@ -1260,24 +1262,25 @@ Describes the pitch accent of a run of kana in a `StyledText`. A `PitchAccentSpa
 pitch is and nothing about how to show it. A host may draw the pitch however it likes, or
 ignore the span. Hosts older than SDK 0.10.0 ignore the `pitchAccentSpans` field.
 
-Dokuen draws each span inline, in the body text, as the span's kana at the furigana size with a
-dot graph above them: one dot per mora, high or low, joined by lines, with a hollow dot before each
-drop and a hollow triangle after the last mora for the pitch of whatever follows the word. A
-devoiced mora is circled with a dotted line. Dokuen has one fixed drawing and no setting for it,
-and it does not write a downstep number such as `[3]`. A plugin that wants one writes it as
-ordinary text in the body. Dokuen shows a span as plain text instead when it overlaps a
-`RubySpan`, or when it crosses a block boundary, a newline, or a table cell. In a table cell, the
-same happens when the span overlaps a `<br>` tag or begins or ends with whitespace at the edge of
-the cell.
+Dokuen draws each span inline, in the body text, as the span's kana at the text's normal size in
+a faint color, with a dot graph drawn on top of them: one dot per mora, high or low, joined by
+lines, with a hollow dot before each drop and a hollow triangle in a small gap after the last mora
+for the pitch of whatever follows the word. The word never breaks across lines. A devoiced mora is
+circled with a dotted line. Dokuen has one fixed drawing and no setting for it, and it does not
+write a downstep number such as `[3]`. A plugin that wants one writes it as ordinary text in the
+body. Dokuen shows a span as plain text instead when it overlaps a `RubySpan` or a `TagSpan`,
+when it crosses a block boundary, a newline, or a table cell, or when it is wider than the whole
+line. In a table cell, the same happens when the span overlaps a `<br>` tag or begins or ends
+with whitespace at the edge of the cell.
 
-| Field           | Type        | Description                                                                                                                                                                                                                  |
-|-----------------|-------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `startIndex`    | `Int`       | Inclusive start of the kana in `StyledText.text`.                                                                                                                                                                            |
-| `endIndex`      | `Int`       | Exclusive end of the kana in `StyledText.text`.                                                                                                                                                                              |
-| `moraLengths`   | `IntArray`  | The length of each mora in UTF-16 code units, in order. They add up to `endIndex - startIndex`. They are relative to the span rather than to the text, so moving a span only changes its two indices.                       |
+| Field           | Type        | Description                                                                                                                                                                                                                   |
+|-----------------|-------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `startIndex`    | `Int`       | Inclusive start of the kana in `StyledText.text`.                                                                                                                                                                             |
+| `endIndex`      | `Int`       | Exclusive end of the kana in `StyledText.text`.                                                                                                                                                                               |
+| `moraLengths`   | `IntArray`  | The length of each mora in UTF-16 code units, in order. They add up to `endIndex - startIndex`. They are relative to the span rather than to the text, so moving a span only changes its two indices.                         |
 | `pitchPattern`  | `String`    | One character per mora, `H` for high and `L` for low, followed by one more character for the pitch of whatever follows the word (such as a particle). Its length is `moraLengths.size + 1`, and it contains only `H` and `L`. |
-| `nasalMorae`    | `IntArray?` | The 0-based indices of the nasal morae (bidakuon), or null for none.                                                                                                                                                         |
-| `devoicedMorae` | `IntArray?` | The 0-based indices of the devoiced morae, or null for none.                                                                                                                                                                 |
+| `nasalMorae`    | `IntArray?` | The 0-based indices of the nasal morae (bidakuon), or null for none.                                                                                                                                                          |
+| `devoicedMorae` | `IntArray?` | The 0-based indices of the devoiced morae, or null for none.                                                                                                                                                                  |
 
 **Rules:**
 
@@ -1288,13 +1291,13 @@ the cell.
 - `pitchPattern` is always `moraLengths.size + 1` characters long and contains only `H` and
   `L`, whatever form your dictionary's data took.
 - Dokuen ignores the whole span, not only the part that is wrong, when any of these is true:
-  - `startIndex < 0`, `endIndex > text.length`, or `startIndex >= endIndex`.
-  - `moraLengths` is null or empty, contains a length of 0 or less, or does not add up to
-    `endIndex - startIndex`.
-  - `pitchPattern` is null, is not `moraLengths.size + 1` characters long, or contains a
-    character other than uppercase `H` and `L`.
-  - `nasalMorae` or `devoicedMorae` contains an index that is negative or not less than
-    `moraLengths.size`.
+    - `startIndex < 0`, `endIndex > text.length`, or `startIndex >= endIndex`.
+    - `moraLengths` is null or empty, contains a length of 0 or less, or does not add up to
+      `endIndex - startIndex`.
+    - `pitchPattern` is null, is not `moraLengths.size + 1` characters long, or contains a
+      character other than uppercase `H` and `L`.
+    - `nasalMorae` or `devoicedMorae` contains an index that is negative or not less than
+      `moraLengths.size`.
 
 **Examples:**
 
@@ -1324,6 +1327,65 @@ PitchAccentSpan(
     moraLengths = intArrayOf(1, 1, 1, 1, 1, 1),
     pitchPattern = "LHHHLLL",
     devoicedMorae = intArrayOf(2)
+)
+```
+
+#### `TagSpan`
+
+Marks a run of a `StyledText`'s text as a "tag", such as a part-of-speech marker or similar.
+Dokuen draws a tag as a small box with rounded corners behind the text, either filled with the
+tag's color or outlined in it. Dokuen owns the corner radius, the padding, and the border width,
+so tags look the same whichever plugin sends them. Hosts older than SDK 0.11.0 ignore the
+`tagSpans` field and show the text with whatever its `StyledSpan`s give it.
+
+| Field        | Type      | Description                                                                                                                      |
+|--------------|-----------|----------------------------------------------------------------------------------------------------------------------------------|
+| `startIndex` | `Int`     | Inclusive start of the tag in `StyledText.text`.                                                                                 |
+| `endIndex`   | `Int`     | Exclusive end of the tag in `StyledText.text`.                                                                                   |
+| `color`      | `Int`     | ARGB. The fill of a filled tag, or the border of an outlined one. `0` means Dokuen's default tag color, which follows the theme. |
+| `outlined`   | `Boolean` | `false` draws a filled box, and `true` draws a border with no fill.                                                              |
+
+**Rules:**
+
+- A tag span draws a box and nothing else. The text keeps the size, weight, and color that its
+  `StyledSpan`s give it, and hover text and links work on it as on any other text. If you fill a
+  tag, give its text a `foregroundColor` that is legible on the fill.
+- **Joining.** When one tag's `endIndex` equals another's `startIndex`, the two are drawn as one
+  box: the corners where they meet are square, and there is no gap between them. Any number of tags
+  can be chained this way. Joined tags can have different text sizes, such as a smaller label
+  joined to a value in body text: the box is as tall as the largest text needs, and each smaller
+  part is centered in it. Tags separated by at least one character are separate boxes, and the
+  spacing between them is whatever that text is (normally a space).
+- Tag spans must not overlap. Dokuen drops a span that overlaps one that starts before it, or at
+  the same index earlier in the array.
+- A tag is meant to sit on one line of text. Dokuen keeps a tag, and a chain of joined tags, on
+  one line unless it is wider than the line.
+- **Continuation.** A tag that ends up on more than one line (because it wrapped, or because it
+  crosses a newline or a block boundary) is drawn as one box per piece. Only the tag's real start
+  and end are rounded. An edge where the tag was cut is square, to show that the tag continues.
+- Don't combine a tag with `textBackgroundColor` on the same text. The highlight is drawn over
+  the box, so use one or the other.
+- A `PitchAccentSpan` that overlaps a tag is shown as plain text, and the part of a tag over the
+  base text of a `RubySpan` has no box.
+- Dokuen ignores a span when `startIndex < 0`, `endIndex > text.length`, or
+  `startIndex >= endIndex`.
+- Tags are drawn only in an entry's `body`. The headword and the pronunciation have no tags.
+
+**Example:**
+
+```kotlin
+val green = 0xFF5CB85C.toInt()
+StyledText(
+    // No space between the label and its value: the two tags touch, so they are joined.
+    text = "JMdict1234 noun",
+    styledSpans = arrayOf(
+        StyledSpan(0, 6, InlineStyle(bold = true, foregroundColor = 0xFFFFFFFF.toInt()))
+    ),
+    tagSpans = arrayOf(
+        TagSpan(0, 6, color = green),                   // filled label
+        TagSpan(6, 10, color = green, outlined = true), // outlined value, joined to the label
+        TagSpan(11, 15)                                 // a separate tag in the default color
+    )
 )
 ```
 
@@ -1369,11 +1431,11 @@ Use `DictionaryErrorCode` constants when throwing `DictionaryException`:
 The host enforces these limits on every `DictionaryResult`. Responses that exceed a
 limit are silently truncated rather than rejected, so your plugin continues working:
 
-| Limit                    | Value  | Applies to                                                                                                                             |
-|--------------------------|--------|----------------------------------------------------------------------------------------------------------------------------------------|
-| `MAX_DICTIONARY_ENTRIES` | 100    | Number of `DictionaryEntry` objects per result                                                                                         |
-| `MAX_BODY_LENGTH`        | 50,000 | Characters in a single `StyledText.text`                                                                                               |
-| `MAX_SPANS_PER_ENTRY`    | 500    | Combined pronunciation `RubySpan`, `HeadwordSpan`, `BlockSpan`, `StyledSpan`, body `RubySpan`, and `PitchAccentSpan` objects per entry |
+| Limit                    | Value  | Applies to                                                                                                                                        |
+|--------------------------|--------|---------------------------------------------------------------------------------------------------------------------------------------------------|
+| `MAX_DICTIONARY_ENTRIES` | 100    | Number of `DictionaryEntry` objects per result                                                                                                    |
+| `MAX_BODY_LENGTH`        | 50,000 | Characters in a single `StyledText.text`                                                                                                          |
+| `MAX_SPANS_PER_ENTRY`    | 500    | Combined pronunciation `RubySpan`, `HeadwordSpan`, `BlockSpan`, `StyledSpan`, body `RubySpan`, `PitchAccentSpan`, and `TagSpan` objects per entry |
 
 **Timeout:** Complete lookups within **30 seconds**. The host enforces a timeout and
 will ignore results that arrive late. If your plugin needs network access, handle
