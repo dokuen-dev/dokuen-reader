@@ -2,6 +2,8 @@
 
 **Universal furigana overlay, camera OCR, and immersion reading companion for Android.**
 
+<p><kbd><img src="https://github.com/user-attachments/assets/31e40657-47f3-49d6-9c5c-597310d6f8d4" width="500" alt="Demo"></kbd></p>
+
 <p><kbd><img src="https://github.com/user-attachments/assets/bd93374c-3a36-4682-b6f5-af1ab674a598" width="250"></kbd>&nbsp;&nbsp;&nbsp;&nbsp;<kbd><img src="https://github.com/user-attachments/assets/1b861875-fb90-4a27-8717-f9e52919f89a" width="250"></kbd>&nbsp;&nbsp;&nbsp;&nbsp;<kbd><img src="https://github.com/user-attachments/assets/206a5bca-fa66-4ec5-b416-25f19a7d8d10" width="250"></kbd></p>
 
 ## What is Dokuen?
